@@ -4,6 +4,7 @@ from django.utils.module_loading import import_string
 from django.views.generic.edit import BaseFormView
 from django.views.generic.edit import View
 
+from .exceptions import MarkdownxImageUploadError
 from .forms import ImageForm
 from .settings import MARKDOWNX_MARKDOWNIFY_FUNCTION
 
@@ -78,7 +79,11 @@ class ImageUploadView(BaseFormView):
         response = super(ImageUploadView, self).form_valid(form)
 
         if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            image_path = form.save(commit=True)
+            try:
+                image_path = form.save(commit=True)
+            except MarkdownxImageUploadError as exc:
+                form.add_error('image', exc)
+                return self.form_invalid(form)
             image_code = '![]({})'.format(image_path)
             return JsonResponse({'image_code': image_code})
 
