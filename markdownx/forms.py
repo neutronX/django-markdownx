@@ -133,7 +133,10 @@ class ImageForm(forms.Form):
         """
         thumb_io = BytesIO()
         preped_image = scale_and_crop(image, **MARKDOWNX_IMAGE_MAX_SIZE)
-        preped_image.save(thumb_io, extension, **MARKDOWNX_IMAGE_MAX_SIZE)
+        try:
+            preped_image.save(thumb_io, extension, **MARKDOWNX_IMAGE_MAX_SIZE)
+        except OSError as exc:
+            raise MarkdownxImageUploadError.unsupported_format() from exc
         thumb_io.seek(0, SEEK_END)
         return thumb_io
 
@@ -162,7 +165,7 @@ class ImageForm(forms.Form):
         """
         Checks the upload against allowed extensions and maximum size.
 
-        :return: Upload
+        :return: Cleaned form data
         """
         upload = self.cleaned_data.get('image')
 
@@ -187,4 +190,4 @@ class ImageForm(forms.Form):
                 expected=MARKDOWNX_UPLOAD_MAX_SIZE
             )
 
-        return upload
+        return self.cleaned_data
